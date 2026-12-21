@@ -41,7 +41,7 @@ with source as (
 )
 
 select
-    hash as transaction_hash,
+    `hash` as transaction_hash,  -- HASH is a reserved keyword in BigQuery
     block_hash,
     block_number,
     block_timestamp,
