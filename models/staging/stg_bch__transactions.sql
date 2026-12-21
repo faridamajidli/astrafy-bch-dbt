@@ -16,7 +16,13 @@
     partitions, so only ~4 monthly partitions are scanned instead of the
     whole history. The second filter on `block_timestamp` then trims the
     oldest partition to the exact window.
+
+    Window end (`as_of_date`) defaults to the newest block in the source,
+    because the public dataset stopped updating in May 2024. See
+    macros/as_of_date.sql.
 */
+
+{%- set window_end = as_of_date() %}
 
 with source as (
 
@@ -25,12 +31,12 @@ with source as (
     where
         -- partition pruning (whole months)
         block_timestamp_month >= date_trunc(
-            date_sub({{ as_of_date() }}, interval {{ var('lookback_months') }} month), month
+            date_sub({{ window_end }}, interval {{ var('lookback_months') }} month), month
         )
-        and block_timestamp_month <= date_trunc({{ as_of_date() }}, month)
+        and block_timestamp_month <= date_trunc({{ window_end }}, month)
         -- exact window: [as_of_date - N months, as_of_date]
-        and block_timestamp >= timestamp(date_sub({{ as_of_date() }}, interval {{ var('lookback_months') }} month))
-        and block_timestamp < timestamp(date_add({{ as_of_date() }}, interval 1 day))
+        and block_timestamp >= timestamp(date_sub({{ window_end }}, interval {{ var('lookback_months') }} month))
+        and block_timestamp < timestamp(date_add({{ window_end }}, interval 1 day))
 
 )
 
