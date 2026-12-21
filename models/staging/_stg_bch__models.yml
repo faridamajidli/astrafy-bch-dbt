@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: stg_bch__transactions
+    description: >
+      Bitcoin Cash transactions whose block was mined in the last
+      `lookback_months` months (default 3) up to `as_of_date` (default today).
+      Columns are kept as in the source except `hash`, renamed to
+      `transaction_hash`. All values are in satoshis (1 BCH = 100,000,000 sat).
+    columns:
+      - name: transaction_hash
+        description: Hash of the transaction.
+        data_tests:
+          - not_null
+          - unique
+      - name: block_timestamp
+        description: Timestamp of the block containing the transaction.
+        data_tests:
+          - not_null
+      - name: block_timestamp_month
+        description: Month of the block (partition column).
+      - name: is_coinbase
+        description: True for the coinbase (block reward) transaction of each block.
+      - name: inputs
+        description: Inputs (spent outputs), each with `addresses` and `value` in satoshis.
+      - name: outputs
+        description: Outputs (newly created coins), each with `addresses` and `value` in satoshis.

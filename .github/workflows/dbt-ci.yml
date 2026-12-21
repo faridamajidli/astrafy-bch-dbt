@@ -1,0 +1,56 @@
+# Runs the dbt project against BigQuery on every pull request:
+# when it is opened, reopened, or a new commit is pushed to it.
+name: dbt-ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # needed to request the GitHub OIDC token used by WIF
+
+# One run per PR at a time; a new push cancels the previous run.
+concurrency:
+  group: dbt-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  DBT_TARGET: ci
+  DBT_PROFILES_DIR: ${{ github.workspace }}
+
+jobs:
+  dbt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      # Keyless auth: exchanges the GitHub OIDC token for short-lived
+      # credentials of the service account provisioned by Terraform.
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dbt and dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check connection
+        run: dbt debug
+
+      - name: dbt run
+        run: dbt run
+
+      - name: dbt test
+        run: dbt test

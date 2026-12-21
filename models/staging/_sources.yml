@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: crypto_bitcoin_cash
+    description: Public Bitcoin Cash blockchain data maintained by Google (blockchain-etl).
+    database: bigquery-public-data
+    schema: crypto_bitcoin_cash
+    tables:
+      - name: transactions
+        description: >
+          One row per transaction, with nested `inputs` and `outputs`.
+          Partitioned by `block_timestamp_month` (DATE). Values are in satoshis.
+        # `dbt source freshness` tells us if the public dataset is still updated.
+        # The filter keeps the check to the latest partitions so it stays cheap.
+        config:
+          loaded_at_field: block_timestamp
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 30, period: day}
+            filter: block_timestamp_month >= date_sub(date_trunc(current_date(), month), interval 1 month)

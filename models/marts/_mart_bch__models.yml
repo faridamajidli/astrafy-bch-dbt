@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: mart_bch__address_balances
+    description: >
+      Current balance of every Bitcoin Cash address active in the staging
+      window, excluding addresses involved in at least one coinbase
+      transaction. Balance = received - sent within the window.
+    columns:
+      - name: address
+        description: Bitcoin Cash address.
+        data_tests:
+          - not_null
+          - unique
+      - name: balance_sat
+        description: received - sent over the window, in satoshis.
+        data_tests:
+          - not_null
+      - name: balance_bch
+        description: balance_sat / 100,000,000.
+      - name: total_received_sat
+        description: Sum of outputs paid to the address, in satoshis.
+      - name: total_sent_sat
+        description: Sum of inputs spent from the address, in satoshis.
+      - name: transaction_count
+        description: Distinct transactions the address appears in.
+      - name: first_transaction_at
+        description: First block timestamp the address appears in (within the window).
+      - name: last_transaction_at
+        description: Last block timestamp the address appears in (within the window).
+      - name: computed_at
+        description: When the table was built.

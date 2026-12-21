@@ -1,0 +1,28 @@
+name: astrafy_bch
+version: "1.0.0"
+profile: astrafy_bch
+config-version: 2
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Size of the rolling window kept in staging (brief: last three months).
+  lookback_months: 3
+  # Day the window ends on. null = today (CURRENT_DATE). Set it to a date
+  # ('YYYY-MM-DD') to reproduce a run or if the public dataset stops updating.
+  as_of_date: null
+
+models:
+  astrafy_bch:
+    staging:
+      +schema: bch_staging    # dataset created by Terraform
+      +materialized: table
+    intermediate:
+      +materialized: ephemeral # inlined as a CTE, no extra BigQuery object
+    marts:
+      +schema: bch_marts      # dataset created by Terraform
+      +materialized: table
