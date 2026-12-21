@@ -12,9 +12,12 @@ clean-targets: ["target", "dbt_packages"]
 vars:
   # Size of the rolling window kept in staging (brief: last three months).
   lookback_months: 3
-  # Day the window ends on. null = today (CURRENT_DATE). Set it to a date
-  # ('YYYY-MM-DD') to reproduce a run or if the public dataset stops updating.
-  as_of_date: null
+  # Day the window ends on:
+  #   "latest"     -> newest block in the source (default; the public dataset
+  #                   stopped updating in May 2024, so "today" would be empty)
+  #   "today"      -> CURRENT_DATE()
+  #   "YYYY-MM-DD" -> fixed date, for reproducible runs
+  as_of_date: latest
 
 models:
   astrafy_bch:

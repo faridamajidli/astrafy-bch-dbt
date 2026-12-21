@@ -47,9 +47,18 @@ flowchart LR
    given to each of them. This follows the blockchain-etl example queries.
    Outputs with no decodable address (e.g. `OP_RETURN`) are ignored.
 5. **Values** are kept in satoshis (`*_sat`), and `balance_bch = balance_sat / 1e8`.
-6. **Window.** `[as_of_date − 3 months, as_of_date]`, where `as_of_date`
-   defaults to today. Both can be overridden:
-   `dbt run --vars '{as_of_date: "2026-11-30", lookback_months: 3}'`.
+6. **Window = the last 3 months *of available data*.** The public BCH
+   dataset stopped being updated in **May 2024** (its newest partition is
+   2024-05, last modified 2024-05-14, as shown by
+   `INFORMATION_SCHEMA.PARTITIONS`). A window ending today would be empty, so
+   the window is `[as_of_date − 3 months, as_of_date]`, where `as_of_date`
+   defaults to `latest`: the day of the newest block in the source. The
+   `as_of_date()` macro finds it at run time with two cheap queries (partition
+   metadata, then one partition's timestamps) and injects it as a constant,
+   so partition pruning still works. If Google resumes updates, the window
+   moves forward on its own. Overrides:
+   `dbt run --vars '{as_of_date: "2024-03-31"}'`, `{as_of_date: today}`,
+   `{lookback_months: 6}`.
 
 ## Cost controls
 
@@ -67,8 +76,9 @@ flowchart LR
 - Generic tests: `not_null` / `unique` on `transaction_hash` and `address`.
 - `tests/assert_no_coinbase_address_in_mart.sql`: no coinbase address in the mart.
 - `tests/assert_balance_equals_received_minus_sent.sql`: the balance matches its parts.
-- `dbt source freshness`: warns if the public dataset has stopped updating. If
-  it has, set `as_of_date` to the latest date available, or the window is empty.
+- `dbt source freshness`: reports how stale the public dataset is. It currently
+  **errors on purpose**, because the source has not been updated since May
+  2024. That's why the window is anchored to the latest data (assumption 6).
 
 ## Run locally
 
